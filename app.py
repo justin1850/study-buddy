@@ -2,8 +2,6 @@ from flask import Flask, jsonify, Response, request, send_file, redirect, render
 from werkzeug.utils import secure_filename
 import os
 import redis
-<<<<<<< HEAD
-=======
 import uuid
 
 import database
@@ -170,4 +168,4 @@ def logout():
     return response
 
 app.run(port=8000, debug=True)
->>>>>>> 84338603a7753239414b3a0f581ad9145c3bfa1c
+
