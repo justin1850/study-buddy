@@ -9,7 +9,10 @@ import database
 UPLOAD_FOLDER = 'static/avatars/'
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif'}
 
+database.connect()
+
 app = Flask(__name__)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 R_Server = redis.StrictRedis()
 try:

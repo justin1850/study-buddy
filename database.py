@@ -11,8 +11,8 @@ def connect():
     cursor = __db.cursor()
 
     # delete file to empty tables
-    # cursor.execute("DROP TABLE users")
-    # cursor.execute("DROP TABLE profiles")
+    cursor.execute("DROP TABLE users")
+    cursor.execute("DROP TABLE profiles")
 
     table_users = "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, password TEXT, salt TEXT)"
     table_profiles = "CREATE TABLE IF NOT EXISTS profiles (userid INTEGER, fname TEXT, lname TEXT, avatar_file TEXT)"
