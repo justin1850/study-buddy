@@ -1,0 +1,69 @@
+<html>
+    <head>
+        <link rel="stylesheet" type="text/css" href="/static/style.css"/>
+    </head>
+    <body>
+        <header>
+            Profile Page: {{ profile['fname'][0] }} {{ profile['lname'][0] }}
+        </header>
+        <section>
+            <div>
+                {% if readonly == True %}
+                    <div>
+                        Username: {{profile['username']}}
+                        <br>
+                        Displayed First and Last Name: {{profile['fname'][0]}} {{profile['lname'][0]}}
+                    </div>
+                {% else %}
+                    <form method="POST" action="{{profile['username']}}">
+                        <label style="color: white">First Name</label>
+                        <input name="fname" value={{ profile['fname'][0] }}>
+                    </form>
+                    <form method="POST" action="{{profile['username']}}">
+                        <label style="color: white">Last Name</label>
+                        <input name="lname" value={{ profile['lname'][0] }}>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div>
+                {% if readonly == True %}
+                    <div>
+                        Avatar:
+                        <img src="{{ profile['avatar_file'][0] }}"/>
+                    </div>
+                {% else %}
+                    <form enctype="multipart/form-data" method="POST" action="{{profile['username']}}">
+                        <input name='avatar' type="file" value="Change Avatar"/>
+                        <img src="{{ profile['avatar_file'][0] }}"/>
+                        <button>Change Avatar</button>
+                    </form>
+                {% endif %}
+            </div>
+            
+            <br>
+            <br>
+
+            <div>
+                Games Played:
+            </div>
+            {# <ul>
+                <li>
+                    Played against: <a href="/profile/Bob">Bob</a> &nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp Score: 1
+                </li>
+                <li>
+                    Played against: <a href="/profile/Jim">Jim</a> &nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp Score: 2
+                </li>
+            </ul> #}
+
+            <br>
+
+            <div>
+                <form method="POST" action="/logout">
+                    <button>Logout</button>
+                </form>
+            </div>
+            
+        </section>
+    </body>
+</html>
