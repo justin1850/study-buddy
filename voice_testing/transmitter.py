@@ -9,7 +9,7 @@ CHANNELS = 1
 RATE = 44100
 
 # Destination IP and port
-RECEIVER_IP = "REPLACE_WITH_WINDOWS_IP"
+RECEIVER_IP = "192.168.178.223"
 PORT = 50007
 
 # Create socket
