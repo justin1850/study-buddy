@@ -3,7 +3,7 @@ import threading
 import pyaudio
 from pynput import keyboard
 
-REMOTE_IP = '192.168.201.119' 
+REMOTE_IP = '192.168.201.119' # Sid Mac IP
 SEND_PORT = 50008
 RECEIVE_PORT = 50007
 

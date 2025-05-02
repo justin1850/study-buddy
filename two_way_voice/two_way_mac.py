@@ -3,7 +3,8 @@ import threading
 import pyaudio
 from pynput import keyboard
 
-REMOTE_IP = '192.168.178.223' 
+# REMOTE_IP = '192.168.178.223' # Sid Windows IP
+REMOTE_IP = '192.168.203.31' # Pierson IP 
 SEND_PORT = 50007
 RECEIVE_PORT = 50008
 
