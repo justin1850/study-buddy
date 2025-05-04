@@ -1,21 +1,25 @@
 <html>
     <head>
-        <link href="/output.css" rel="stylesheet">
+        <link rel="stylesheet" href="/static/output.css">
     </head>
     <body>
-        <div class="flex flex-col">
-            <header class="">
+        <div class="min-h-[75vh] flex flex-col justify-center items-center">
+            <header class="text-center text-2xl/9 font-bold tracking-tight text-gray-900">
                 Login or Register
             </header>
-            <form action="/login" method="POST">
-                <input class="rounded rounded-1-none border-2 width-2em" placeholder='username' required name="username"/>
-                <div>
-                    <input placeholder='password' required name='password' type="password"/>
-                    <button id="passwordVis">&#x1F512;</button>
+            <form class="space-y-6 mt-10 sm:mx-auto sm:w-full sm:max-w-sm" action="/login" method="POST">
+                <div class="relative">
+                    <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" placeholder=" " required name="username"/>
+                    <label for="username" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">Username</label>
                 </div>
-                <div>
-                    <button name='mode' value="login">Login</button>
-                    <button name='mode' value="register">Register</button>
+                <div class="relative flex flex-row">
+                    <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" placeholder=" " required name='password' type="password"/>
+                    <label for="password" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">Password</label>
+                    <button class="absolute right-2 top-1/2 transform -translate-y-1/2" id="passwordVis">&#x1F512;</button>
+                </div>
+                <div class="relative flex flex-row">
+                    <button class="w-1/2 bg-indigo-900 text-white rounded-lg py-2 mr-2 text-sm/6 font-semibold text-white shadow-xs hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900" name='mode' value="login">Login</button>
+                    <button class="w-1/2 bg-indigo-900 text-white rounded-lg py-2 ml-2 text-sm/6 font-semibold text-white shadow-xs hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900" name='mode' value="register">Register</button>
                 </div>
             </form>
         </div>
