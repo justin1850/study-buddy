@@ -3,7 +3,6 @@ eventlet.monkey_patch()
 from flask import Flask, jsonify, Response, request, send_file, redirect, render_template, make_response, url_for
 from werkzeug.utils import secure_filename
 from flask_socketio import SocketIO, join_room, leave_room, emit
-
 import os
 import redis
 import uuid
@@ -172,12 +171,12 @@ def logout():
 
     return response
 
-@app.route("/chat", methods=['POST'])
+@app.route("/chat", methods=["GET", "POST"])
 def chat():
     id = request.cookies.get("userid")
     if not id or not get_session(id):
         return redirect("/login")
-    return render_template()
+    return render_template('chat.j2')
 
 
 @socketio.on('join')
