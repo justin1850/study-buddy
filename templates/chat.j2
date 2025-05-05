@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat Room</title>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+  <h2>Chat Room</h2>
+  <div id="chat"></div>
+  <input type="text" id="message" placeholder="Type your message...">
+  <button onclick="sendMessage()">Send</button>
+
+  <script>
+    const socket = io();
+    const room = "global"; // could be dynamic
+    const userid = "{{ request.cookies.get('userid') }}";
+
+    socket.emit('join', { room: room, userid: userid });
+
+    socket.on('message', function(data) {
+      const chat = document.getElementById('chat');
+      chat.innerHTML += `<p><strong>${data.user}</strong>: ${data.text}</p>`;
+    });
+
+    function sendMessage() {
+      const text = document.getElementById('message').value;
+      socket.emit('message', { room: room, userid: userid, text: text });
+      document.getElementById('message').value = '';
+    }
+
+    window.onbeforeunload = () => {
+      socket.emit('leave', { room: room, userid: userid });
+    };
+  </script>
+</body>
+</html>
