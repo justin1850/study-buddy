@@ -1,5 +1,8 @@
 from flask import Flask, jsonify, Response, request, send_file, redirect, render_template, make_response, url_for
 from werkzeug.utils import secure_filename
+from flask_socketio import SocketIO, join_room, leave_room, emit
+import eventlet
+eventlet.monkey_patch()
 import os
 import redis
 import uuid
@@ -13,6 +16,7 @@ database.connect()
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+socketio = SocketIO(app)
 
 R_Server = redis.StrictRedis()
 try:
@@ -167,5 +171,34 @@ def logout():
 
     return response
 
-app.run(port=8000, debug=True)
+@app.route("/chat", methods=['POST'])
+def chat():
+    id = request.cookies.get("userid")
+    if not id or not get_session(id):
+        return redirect("/login")
+    return render_template()
+
+
+@socketio.on('join')
+def join_chat(data):
+    username = get_session(data['userid'])
+    room = data['room']
+    join_room(room)
+    emit('message', {'user': 'system',  'text': f"{username} joined the chat."}, room=room)
+
+@socketio.on('message')
+def send_chat(data):
+    username = get_session(data['userid'])
+    room = data['room']
+    text = data['text']
+    emit('message', {'user': username, 'text': text}, room=room)
+
+@socketio.on('leave')
+def handle_leave(data):
+    username = get_session(data['userid'])
+    room = data['room']
+    leave_room(room)
+    emit('message', {'user': 'System', 'text': f"{username} left the chat."}, room=room)
+
+socketio.run(app, port=8000, debug=True)
 
