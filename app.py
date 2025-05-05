@@ -1,8 +1,9 @@
+import eventlet
+eventlet.monkey_patch()
 from flask import Flask, jsonify, Response, request, send_file, redirect, render_template, make_response, url_for
 from werkzeug.utils import secure_filename
 from flask_socketio import SocketIO, join_room, leave_room, emit
-import eventlet
-eventlet.monkey_patch()
+
 import os
 import redis
 import uuid
