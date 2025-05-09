@@ -22,7 +22,7 @@ p = get_audio_interface()
 stream_out = get_output_stream(p)
 
 s = socket.socket()
-s.connect(("<SERVER_IP>", PORT))  # Replace <SERVER_IP> with server's IP
+s.connect(("192.168.201.119", PORT))  # Replace <SERVER_IP> with server's IP
 
 
 def receive_audio():

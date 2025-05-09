@@ -1,5 +1,5 @@
 CHUNK = 1024
-FORMAT = 8  # pyaudio.paInt16
+FORMAT = 8
 CHANNELS = 1
 RATE = 44100
 PORT = 50007
