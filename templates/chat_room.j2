@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Room: {{ room_id }}</title>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+  <h2>Room: {{ room_id }}</h2>
+  <div id="chat"></div>
+  <input id="msg" placeholder="Message">
+  <button onclick="send()">Send</button>
+
+  <script>
+    const socket = io();
+    const room = "{{ room_id }}";
+    const userid = "{{ user_id }}";
+
+    socket.emit("join", { room: room, userid: userid });
+
+    socket.on("message", data => {
+      const div = document.getElementById("chat");
+      div.innerHTML += `<p><b>${data.user}</b>: ${data.text}</p>`;
+    });
+
+    function send() {
+      const text = document.getElementById("msg").value;
+      socket.emit("message", { room: room, userid: userid, text: text });
+      document.getElementById("msg").value = "";
+    }
+
+    window.onbeforeunload = () => {
+      socket.emit("leave", { room: room, userid: userid });
+    };
+  </script>
+</body>
+</html>

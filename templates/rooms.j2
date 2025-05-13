@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Breakout Rooms</title>
+  <link rel="stylesheet" href="/static/output.css">
+</head>
+<body>
+  <nav class="bg-gray-800">
+    <div class="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
+      <div class="relative flex h-16 items-center justify-between">
+        <div class="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
+          <div class="hidden sm:ml-6 sm:block">
+            <div class="flex space-x-2">
+              <a href="/profile/{{ profile['username'] }}" class="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white" aria-current="page">Profile</a>
+              <a href="/rooms" class="rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white">Join a Room</a>
+            </div>
+            </div>
+          </div>
+          <div class="flex flex-row inline-flex gap-2 absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
+            <a class="flex flex-row justify-center items-center rounded-md px-3 py-2 text-sm font-medium text-gray-300 bg-green-700 text-white hover:bg-green-800">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span class="px-2">Create Room</span>
+            </a>
+
+            <!-- Profile dropdown -->
+            <div class="relative ml-3">
+                <div>
+                  {# <button type="button" class="relative flex rounded-full bg-gray-800 text-sm focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800 focus:outline-hidden" id="user-menu-button" aria-expanded="false" aria-haspopup="true"> #}
+                  <span class="absolute -inset-1.5"></span>
+                  <span class="sr-only">Open user menu</span>
+                  <img class="size-8 rounded-full" src="{{ profile['avatar_file'][0] }}" alt="">
+                  </button>
+                </div>
+            </div>
+          </div>
+        </div>
+    </div>
+  </nav>
+
+  <main class="flex flex-row">
+    <div class="flex flex-col border border-t-0 border-b-0 border-l-0 p-12">
+      <h2 class="font-bold text-2xl mb-2">Available Rooms:</h2>
+      <ul>
+        {% for room in rooms %}
+          <li class="p-2 hover:bg-gray-200 rounded-md my-2"><a href="{{ url_for('room', room_id=room) }}">{{ room }}</a></li>
+          <li class="h-0 border border-gray-500"></li>
+        {% else %}
+          <li>No rooms yet. Be the first to create one!</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="flex flex-col mt-12 px-12 justify-center items-center">
+      <h1 class="font-bold text-5xl">Breakout Rooms</h1>
+
+      <form method="POST" class="flex flex-col">
+        <div class="mt-4 mb-2">
+          <div class="mt-2">
+            <div class="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
+              <div class="shrink-0 text-base text-gray-500 select-none sm:text-sm/6">#</div>
+              <input type="text" name="room_name" class="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm/6" placeholder="Enter Room Name">
+              <div class="grid shrink-0 grid-cols-1 focus-within:relative">
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="my-2 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Create Room</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

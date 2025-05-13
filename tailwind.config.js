@@ -3,7 +3,9 @@ module.exports = {
     content: [
       './src/**/*.{html,js}',
       './templates/login.j2',
-      './templates/profile.j2'
+      './templates/profile.j2',
+      './templates/rooms.j2',
+      './templates/chat_room.j2'
     ],
   
     // content: ["*"],
