@@ -1,7 +1,7 @@
 import eventlet
 eventlet.monkey_patch()
 
-from flask import Flask, jsonify, Response, request, send_file, redirect, render_template, make_response, url_for, session
+from flask import Flask, jsonify, Response, request, send_from_directory, redirect, render_template, make_response, url_for, session
 from werkzeug.utils import secure_filename
 from flask_socketio import SocketIO, join_room, leave_room, emit
 import os
@@ -10,13 +10,15 @@ import uuid
 
 import database
 
-UPLOAD_FOLDER = 'static/avatars/'
+UPLOAD_FOLDER = 'static/uploads/'
+AVATAR_FOLDER = 'static/avatars/'
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif'}
 
 database.connect()
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['AVATAR_FOLDER'] = AVATAR_FOLDER
 socketio = SocketIO(app)
 
 R_Server = redis.StrictRedis()
@@ -26,10 +28,8 @@ except:
     print("REDIS: Not Running -- No Streams Available")
     R_Server = None
 
-# Redis keys
 ROOM_KEY = "chat:rooms"
 
-# Redis functions
 def start_session(uuid, name):
     R_Server.set(uuid, name)
 
@@ -54,7 +54,6 @@ def get_rooms():
         return sorted([room.decode("utf-8") for room in rooms])
     return []
 
-# Routes
 @app.route("/")
 def index():
     return "Hello"
@@ -86,7 +85,7 @@ def loginPage():
         start_session(userID, username)
         print("SUCCESSFULLY REGISTERED USER")
         return resp
-    else:  # login
+    else:
         if database.auth_user(username, password):
             userID = str(uuid.uuid4())
             start_session(userID, username)
@@ -124,7 +123,7 @@ def changeProfile(user):
             database.update_profile(user, lname, "lname")
         if avatar_file and avatar_file.filename and allowed_file(avatar_file.filename):
             filename = secure_filename(avatar_file.filename)
-            avatar_file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+            avatar_file.save(os.path.join(app.config['AVATAR_FOLDER'], filename))
             database.update_profile(user, f"/static/avatars/{filename}", "avatar_file")
 
         profile = database.get_profile(user)
@@ -164,6 +163,34 @@ def room(room_id):
         return redirect("/login")
     return render_template("chat_room.j2", room_id=room_id, user_id=id)
 
+from flask_socketio import emit
+
+@app.route("/upload/<room_id>", methods=["POST"])
+def upload_file(room_id):
+    id = request.cookies.get("userid")
+    if not id or not get_session(id):
+        return jsonify({"error": "Not logged in"}), 403
+
+    if 'file' not in request.files:
+        return jsonify({"error": "No file part"}), 400
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({"error": "No selected file"}), 400
+    if file and allowed_file(file.filename):
+        filename = secure_filename(file.filename)
+        room_folder = os.path.join(app.config['UPLOAD_FOLDER'], room_id)
+        os.makedirs(room_folder, exist_ok=True)
+        path = os.path.join(room_folder, filename)
+        file.save(path)
+
+        # Broadcast to room that a file was uploaded
+        file_url = f"/static/uploads/{room_id}/{filename}"
+        username = get_session(id)
+
+        return jsonify({"message": "File uploaded", "url": file_url})
+
+    return jsonify({"error": "File type not allowed"}), 400
+
 @app.route("/chat", methods=["GET", "POST"])
 def chat():
     id = request.cookies.get("userid")
@@ -171,7 +198,6 @@ def chat():
         return redirect("/login")
     return render_template('chat.j2')
 
-# SocketIO events
 @socketio.on('join')
 def join_chat(data):
     username = get_session(data['userid'])
@@ -193,5 +219,16 @@ def handle_leave(data):
     leave_room(room)
     emit('message', {'user': 'System', 'text': f"{username} left the chat."}, room=room)
 
-# Run the app
-socketio.run(app, port=8000, debug=True)
+@socketio.on("file")
+def file_uploaded(data):
+    username = get_session(data['userid'])
+    emit("file", {
+        "user": username,
+        "filename": data["filename"],
+        "url": data["url"]
+    }, room=data["room"])
+
+
+# Run the app as a central server
+if __name__ == '__main__':
+    socketio.run(app, host='0.0.0.0', port=8000, debug=True)
