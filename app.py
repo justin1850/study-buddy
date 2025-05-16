@@ -185,7 +185,7 @@ def upload_file(room_id):
         path = os.path.join(room_folder, filename)
         file.save(path)
 
-        # Broadcast to room that a file was uploaded
+
         file_url = f"/static/uploads/{room_id}/{filename}"
         username = get_session(id)
 
@@ -230,7 +230,28 @@ def file_uploaded(data):
         "url": data["url"]
     }, room=data["room"])
 
+@socketio.on('voice-offer')
+def handle_voice_offer(data):
+    room = data['room']
+    emit('voice-offer', data, room=room, include_self=False)
 
-# Run the app as a central server
+@socketio.on('voice-answer')
+def handle_voice_answer(data):
+    room = data['room']
+    emit('voice-answer', data, room=room, include_self=False)
+
+@socketio.on('new-ice-candidate')
+def handle_new_ice_candidate(data):
+    room = data['room']
+    emit('new-ice-candidate', data, room=room, include_self=False)
+
+@socketio.on('voice')
+def handle_voice(data):
+    emit('voice', data, room=data['room'], include_self=False)
+
+
+
+
+
 if __name__ == '__main__':
     socketio.run(app, host='0.0.0.0', port=8000, debug=True)

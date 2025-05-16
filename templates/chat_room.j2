@@ -39,9 +39,12 @@
         <button type="submit">Upload File</button>
     </form>
 
+    <button id="start-voice">Start Voice Chat</button>
+    <button id="stop-voice">Stop Voice Chat</button>
+    <audio id="remote-audio" autoplay></audio>
+
     <script>
         const socket = io();
-
         const room = "{{ room_id }}";
         const userid = "{{ user_id }}";
         const chatBox = document.getElementById("chat-box");
@@ -56,11 +59,9 @@
         // Join room
         socket.emit("join", { room: room, userid: userid });
 
-        // Receive text messages
+        // Receive chat messages
         socket.on("message", data => {
             let html = `<strong>${data.user}:</strong> ${data.text}`;
-
-            // Check for media link
             const urlMatch = data.text.match(/href=['"]([^'"]+)['"]/);
             if (urlMatch) {
                 const url = urlMatch[1];
@@ -70,25 +71,21 @@
                     html += `<br><video src="${url}" controls></video>`;
                 }
             }
-
             appendMessage(html);
         });
 
-        // Receive file upload notifications
+        // Receive file uploads
         socket.on("file", data => {
             let html = `<strong>${data.user} uploaded:</strong> <a href="${data.url}" target="_blank">${data.filename}</a>`;
-
-            // Show preview for image/video
             if (data.url.match(/\.(jpg|jpeg|png|gif)$/i)) {
                 html += `<br><img src="${data.url}" alt="preview">`;
             } else if (data.url.match(/\.(mp4|webm|ogg)$/i)) {
                 html += `<br><video src="${data.url}" controls></video>`;
             }
-
             appendMessage(html);
         });
 
-        // Send messages
+        // Handle chat form
         document.getElementById("chat-form").addEventListener("submit", e => {
             e.preventDefault();
             const text = document.getElementById("message").value;
@@ -96,12 +93,11 @@
             document.getElementById("message").value = "";
         });
 
-        // Handle file upload
+        // Handle file form
         document.getElementById("file-form").addEventListener("submit", async e => {
             e.preventDefault();
             const form = e.target;
             const data = new FormData(form);
-
             const res = await fetch(`/upload/${room}`, {
                 method: "POST",
                 body: data
@@ -121,9 +117,95 @@
             }
         });
 
-        // Notify server on leave
+        // Leave event
         window.addEventListener("beforeunload", () => {
             socket.emit("leave", { room: room, userid: userid });
+        });
+
+        // ==== VOICE CHAT CODE ====
+        let localStream, peerConnection;
+        const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+        document.getElementById("start-voice").addEventListener("click", async () => {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                peerConnection = new RTCPeerConnection(config);
+
+                peerConnection.onicecandidate = event => {
+                    if (event.candidate) {
+                        socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
+                    }
+                };
+
+                peerConnection.ontrack = event => {
+                    document.getElementById("remote-audio").srcObject = event.streams[0];
+                };
+
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+                socket.emit("voice-offer", { room: room, offer: offer });
+
+                console.log("Voice chat started");
+            } catch (err) {
+                alert("Microphone access is required for voice chat.");
+                console.error("Voice chat error:", err);
+            }
+        });
+
+        document.getElementById("stop-voice").addEventListener("click", () => {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            document.getElementById("remote-audio").srcObject = null;
+            console.log("Voice chat stopped");
+        });
+
+        socket.on("voice-offer", async data => {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            peerConnection = new RTCPeerConnection(config);
+
+            peerConnection.onicecandidate = event => {
+                if (event.candidate) {
+                    socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
+                }
+            };
+
+            peerConnection.ontrack = event => {
+                document.getElementById("remote-audio").srcObject = event.streams[0];
+            };
+
+            localStream.getTracks().forEach(track => {
+                peerConnection.addTrack(track, localStream);
+            });
+
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+            const answer = await peerConnection.createAnswer();
+            await peerConnection.setLocalDescription(answer);
+            socket.emit("voice-answer", { room: room, answer: answer });
+
+            console.log("Voice chat answer sent");
+        });
+
+        socket.on("voice-answer", async data => {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+            console.log("Voice chat answer received");
+        });
+
+        socket.on("new-ice-candidate", async data => {
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
+            } catch (err) {
+                console.error("Error adding ICE candidate:", err);
+            }
         });
     </script>
 </body>
