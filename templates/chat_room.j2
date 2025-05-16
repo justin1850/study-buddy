@@ -41,6 +41,7 @@
 
     <button id="start-voice">Start Voice Chat</button>
     <button id="stop-voice">Stop Voice Chat</button>
+    <button id="leave-room" type="button">Leave Room</button>
     <audio id="remote-audio" autoplay></audio>
 
     <script>
@@ -48,6 +49,9 @@
         const room = "{{ room_id }}";
         const userid = "{{ user_id }}";
         const chatBox = document.getElementById("chat-box");
+        let localStream;
+        const peerConnections = {};  // Track peer connections
+        const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
         function appendMessage(html) {
             const div = document.createElement("div");
@@ -56,13 +60,11 @@
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
-        // Join room
         socket.emit("join", { room: room, userid: userid });
 
-        // Receive chat messages
         socket.on("message", data => {
             let html = `<strong>${data.user}:</strong> ${data.text}`;
-            const urlMatch = data.text.match(/href=['"]([^'"]+)['"]/);
+            const urlMatch = data.text.match(/href=['"]([^'"]+)['"]?/);
             if (urlMatch) {
                 const url = urlMatch[1];
                 if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
@@ -74,7 +76,6 @@
             appendMessage(html);
         });
 
-        // Receive file uploads
         socket.on("file", data => {
             let html = `<strong>${data.user} uploaded:</strong> <a href="${data.url}" target="_blank">${data.filename}</a>`;
             if (data.url.match(/\.(jpg|jpeg|png|gif)$/i)) {
@@ -85,7 +86,6 @@
             appendMessage(html);
         });
 
-        // Handle chat form
         document.getElementById("chat-form").addEventListener("submit", e => {
             e.preventDefault();
             const text = document.getElementById("message").value;
@@ -93,7 +93,6 @@
             document.getElementById("message").value = "";
         });
 
-        // Handle file form
         document.getElementById("file-form").addEventListener("submit", async e => {
             e.preventDefault();
             const form = e.target;
@@ -117,95 +116,52 @@
             }
         });
 
-        // Leave event
+        // Voice Chat
+        document.getElementById("start-voice").addEventListener("click", async () => {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            document.getElementById("remote-audio").srcObject = localStream;
+            socket.emit("voice-offer", { room: room, offer: null });
+        });
+
+        document.getElementById("stop-voice").addEventListener("click", () => {
+            socket.emit("stop-voice", { room: room, from: socket.id });
+            for (let id in peerConnections) {
+                peerConnections[id].close();
+                delete peerConnections[id];
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            document.getElementById("remote-audio").srcObject = null;
+        });
+
+        socket.on("stop-voice", ({ from }) => {
+            if (peerConnections[from]) {
+                peerConnections[from].close();
+                delete peerConnections[from];
+            }
+        });
+
         window.addEventListener("beforeunload", () => {
             socket.emit("leave", { room: room, userid: userid });
         });
 
-        // ==== VOICE CHAT CODE ====
-        let localStream, peerConnection;
-        const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-
-        document.getElementById("start-voice").addEventListener("click", async () => {
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                peerConnection = new RTCPeerConnection(config);
-
-                peerConnection.onicecandidate = event => {
-                    if (event.candidate) {
-                        socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
-                    }
-                };
-
-                peerConnection.ontrack = event => {
-                    document.getElementById("remote-audio").srcObject = event.streams[0];
-                };
-
-                localStream.getTracks().forEach(track => {
-                    peerConnection.addTrack(track, localStream);
-                });
-
-                const offer = await peerConnection.createOffer();
-                await peerConnection.setLocalDescription(offer);
-                socket.emit("voice-offer", { room: room, offer: offer });
-
-                console.log("Voice chat started");
-            } catch (err) {
-                alert("Microphone access is required for voice chat.");
-                console.error("Voice chat error:", err);
-            }
-        });
-
-        document.getElementById("stop-voice").addEventListener("click", () => {
-            if (peerConnection) {
-                peerConnection.close();
-                peerConnection = null;
+        // Leave Room Button
+        document.getElementById("leave-room").addEventListener("click", () => {
+            socket.emit("leave", { room: room, userid: userid });
+            for (let id in peerConnections) {
+                peerConnections[id].close();
+                delete peerConnections[id];
             }
             if (localStream) {
-                localStream.getTracks().forEach(track => track.stop());
+                localStream.getTracks().forEach(t => t.stop());
                 localStream = null;
             }
             document.getElementById("remote-audio").srcObject = null;
-            console.log("Voice chat stopped");
-        });
-
-        socket.on("voice-offer", async data => {
-            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            peerConnection = new RTCPeerConnection(config);
-
-            peerConnection.onicecandidate = event => {
-                if (event.candidate) {
-                    socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
-                }
-            };
-
-            peerConnection.ontrack = event => {
-                document.getElementById("remote-audio").srcObject = event.streams[0];
-            };
-
-            localStream.getTracks().forEach(track => {
-                peerConnection.addTrack(track, localStream);
-            });
-
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-            socket.emit("voice-answer", { room: room, answer: answer });
-
-            console.log("Voice chat answer sent");
-        });
-
-        socket.on("voice-answer", async data => {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
-            console.log("Voice chat answer received");
-        });
-
-        socket.on("new-ice-candidate", async data => {
-            try {
-                await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-            } catch (err) {
-                console.error("Error adding ICE candidate:", err);
-            }
+            setTimeout(() => {
+                window.location.href = "/rooms";
+            }, 300);
         });
     </script>
 </body>
