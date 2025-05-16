@@ -7,6 +7,8 @@ from flask_socketio import SocketIO, join_room, leave_room, emit
 import os
 import redis
 import uuid
+import time
+import shutil
 
 import database
 
@@ -54,6 +56,22 @@ def get_rooms():
         return sorted([room.decode("utf-8") for room in rooms])
     return []
 
+def cleanup_rooms():
+    while True:
+        if R_Server:
+            user_keys = R_Server.keys("room:users:*")
+            for key in user_keys:
+                if R_Server.ttl(key) == -2:
+                    room_name = key.decode().split(":")[-1]
+                    R_Server.srem(ROOM_KEY, room_name)
+                    room_dir = os.path.join(app.config['UPLOAD_FOLDER'], room_name)
+                    if os.path.isdir(room_dir):
+                        shutil.rmtree(room_dir)
+                        print(f"Cleaned up expired room: {room_name}")
+        time.sleep(60)
+
+eventlet.spawn(cleanup_rooms)
+
 @app.route("/")
 def index():
     return redirect('/login')
@@ -83,7 +101,6 @@ def loginPage():
         resp = make_response(redirect(f'/profile/{username}'))
         resp.set_cookie('userid', userID)
         start_session(userID, username)
-        print("SUCCESSFULLY REGISTERED USER")
         return resp
     else:
         if database.auth_user(username, password):
@@ -91,10 +108,8 @@ def loginPage():
             start_session(userID, username)
             resp = make_response(redirect(f'/profile/{username}'))
             resp.set_cookie('userid', userID)
-            print("SUCCESSFULLY AUTHENTICATED USER")
             return resp
         else:
-            print("INCORRECT USERNAME OR PASSWORD")
             return redirect('/login')
 
 @app.route("/profile/<user>", methods=['GET', 'POST', 'PUT', 'DELETE'])
@@ -159,9 +174,11 @@ def room(room_id):
     id = request.cookies.get("userid")
     if not id or not get_session(id):
         return redirect("/login")
-    return render_template("chat_room.j2", room_id=room_id, user_id=id)
+    
+    profile = database.get_profile(get_session(id))
+    rooms = get_rooms()
 
-from flask_socketio import emit
+    return render_template("chat_room.j2", profile=profile, rooms=rooms, room_id=room_id, user_id=id)
 
 @app.route("/upload/<room_id>", methods=["POST"])
 def upload_file(room_id):
@@ -181,10 +198,7 @@ def upload_file(room_id):
         path = os.path.join(room_folder, filename)
         file.save(path)
 
-
         file_url = f"/static/uploads/{room_id}/{filename}"
-        username = get_session(id)
-
         return jsonify({"message": "File uploaded", "url": file_url})
 
     return jsonify({"error": "File type not allowed"}), 400
@@ -201,6 +215,8 @@ def join_chat(data):
     username = get_session(data['userid'])
     room = data['room']
     join_room(room)
+    R_Server.sadd(f"room:users:{room}", data['userid'])
+    R_Server.persist(f"room:users:{room}")
     emit('message', {'user': 'system',  'text': f"{username} joined the chat."}, room=room)
 
 @socketio.on('message')
@@ -215,6 +231,14 @@ def handle_leave(data):
     username = get_session(data['userid'])
     room = data['room']
     leave_room(room)
+    R_Server.srem(f"room:users:{room}", data['userid'])
+    if R_Server.scard(f"room:users:{room}") == 0:
+        R_Server.srem(ROOM_KEY, room)
+        R_Server.delete(f"room:users:{room}")
+        room_dir = os.path.join(app.config['UPLOAD_FOLDER'], room)
+        if os.path.isdir(room_dir):
+            shutil.rmtree(room_dir)
+            print(f"Deleted room instantly: {room}")
     emit('message', {'user': 'System', 'text': f"{username} left the chat."}, room=room)
 
 @socketio.on("file")
@@ -244,10 +268,6 @@ def handle_new_ice_candidate(data):
 @socketio.on('voice')
 def handle_voice(data):
     emit('voice', data, room=data['room'], include_self=False)
-
-
-
-
 
 if __name__ == '__main__':
     socketio.run(app, host='0.0.0.0', port=8000, debug=True)

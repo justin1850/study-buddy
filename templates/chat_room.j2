@@ -3,18 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>Room: {{ room_id }}</title>
+    <link rel="stylesheet" href="/static/output.css">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-        #chat-box {
-            width: 80%;
-            height: 400px;
-            border: 1px solid #ccc;
-            overflow-y: scroll;
-            margin-bottom: 10px;
-        }
-        #chat-box div {
-            padding: 4px;
-        }
         img, video {
             max-width: 300px;
             max-height: 200px;
@@ -24,30 +15,105 @@
     </style>
 </head>
 <body>
-    <h1>Room: {{ room_id }}</h1>
-    <div id="chat-box"></div>
+    <nav class="bg-gray-800">
+        <div class="mx-auto px-2 sm:px-6 lg:px-8">
+            <div class="relative flex h-16 items-center justify-between">
+                <div class="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
+                    <div class="hidden sm:ml-6 sm:block">
+                    <div class="flex space-x-2">
+                        <a href="/profile/{{ profile['username'] }}" class="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white" aria-current="page">Profile</a>
+                        <a href="/rooms" class="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white">Join a Room</a>
+                    </div>
+                    </div>
+                </div>
+                <div class="flex flex-row inline-flex gap-2 absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
+                    {# <a class="flex flex-row justify-center items-center rounded-md px-3 py-2 text-sm font-medium text-gray-300 bg-green-700 text-white hover:bg-green-800">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        <span class="px-2">Create Room</span>
+                    </a> #}
 
-    <form id="chat-form">
-        <input type="text" id="message" placeholder="Type a message..." required />
-        <button type="submit">Send</button>
-    </form>
+                    <!-- Profile dropdown -->
+                    <div class="relative ml-3">
+                        <div>
+                            {# <button type="button" class="relative flex rounded-full bg-gray-800 text-sm focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800 focus:outline-hidden" id="user-menu-button" aria-expanded="false" aria-haspopup="true"> #}
+                            <span class="absolute -inset-1.5"></span>
+                            <span class="sr-only">Open user menu</span>
+                            <img class="size-8 rounded-full" src="{{ profile['avatar_file'][0] }}" alt="">
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
 
-    <form id="file-form" enctype="multipart/form-data">
-        <input type="file" name="file" required />
-        <input type="hidden" name="userid" value="{{ user_id }}">
-        <input type="hidden" name="room" value="{{ room_id }}">
-        <button type="submit">Upload File</button>
-    </form>
+    <main class="flex flex-col justify-center items-center">
+        <div class="mx-30 mt-8">
+            <h1 class="text-5xl font-bold">Room: {{ room_id }}</h1>
+        </div>
 
-    <button id="start-voice">Start Voice Chat</button>
-    <button id="stop-voice">Stop Voice Chat</button>
-    <audio id="remote-audio" autoplay></audio>
+        <div class="mx-30 mt-8 w-4/5 h-[45vh] border border-gray-300 overflow-y-scroll mb-2.5" id="chat-box"></div>
+
+        <div class="flex flex-col justify-center">
+            <form id="chat-form">
+                <div class="flex items-center shadow-xs rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
+                    <input type="text" id="message" name="message" class="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm/6" placeholder="Type a message...">
+                    <div class="grid shrink-0 grid-cols-1 focus-within:relative">
+                    </div>
+                    
+                    <button class="pr-2" type="submit">
+                        <div class="shrink-0 text-base text-gray-500 select-none sm:text-sm/6">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+                            </svg>
+                        </div>
+                    </button>
+                </div>
+            </form>
+
+            <form class="mt-2" id="file-form" enctype="multipart/form-data">
+                <div class="flex items-center shadow-xs rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
+                    <div class="shrink-0 text-base text-gray-500 select-none sm:text-sm/6">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
+                        </svg>
+                    </div>
+                    <input type="file" name="file" class="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm/6"/>
+                    <input type="hidden" name="userid" value="{{ user_id }}">
+                    <input type="hidden" name="room" value="{{ room_id }}"> 
+                    
+                    <div class="grid shrink-0 grid-cols-1 focus-within:relative">
+                    </div>
+                    
+                    <button class="pr-2" type="submit">
+                        <div class="shrink-0 text-base text-gray-500 select-none sm:text-sm/6">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+                            </svg>
+                        </div>
+                    </button>
+                </div>
+            </form>
+
+            <div class="flex flex-row">
+                <button class="my-2 py-2 px-6 mr-6 bg-indigo-900 text-white text-sm/6 font-semibold shadow-xs hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" id="start-voice">Start Voice Chat</button>
+                <button class="my-2 py-2 px-6 ml-6 bg-indigo-900 text-white text-sm/6 font-semibold shadow-xs hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" id="stop-voice">Stop Voice Chat</button>
+                <audio id="remote-audio" autoplay></audio>
+            </div>
+            <button class="my-2 py-2 px-6 bg-red-800 text-white text-sm/6 font-semibold shadow-xs hover:bg-red-900 rounded-lg" id="leave-room" type="button">Leave Room</button>
+        </div>
+    </main>
 
     <script>
         const socket = io();
         const room = "{{ room_id }}";
         const userid = "{{ user_id }}";
         const chatBox = document.getElementById("chat-box");
+        let localStream;
+        const peerConnections = {};  // Track peer connections
+        const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
         function appendMessage(html) {
             const div = document.createElement("div");
@@ -56,13 +122,11 @@
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
-        // Join room
         socket.emit("join", { room: room, userid: userid });
 
-        // Receive chat messages
         socket.on("message", data => {
             let html = `<strong>${data.user}:</strong> ${data.text}`;
-            const urlMatch = data.text.match(/href=['"]([^'"]+)['"]/);
+            const urlMatch = data.text.match(/href=['"]([^'"]+)['"]?/);
             if (urlMatch) {
                 const url = urlMatch[1];
                 if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
@@ -74,7 +138,6 @@
             appendMessage(html);
         });
 
-        // Receive file uploads
         socket.on("file", data => {
             let html = `<strong>${data.user} uploaded:</strong> <a href="${data.url}" target="_blank">${data.filename}</a>`;
             if (data.url.match(/\.(jpg|jpeg|png|gif)$/i)) {
@@ -85,7 +148,6 @@
             appendMessage(html);
         });
 
-        // Handle chat form
         document.getElementById("chat-form").addEventListener("submit", e => {
             e.preventDefault();
             const text = document.getElementById("message").value;
@@ -93,7 +155,6 @@
             document.getElementById("message").value = "";
         });
 
-        // Handle file form
         document.getElementById("file-form").addEventListener("submit", async e => {
             e.preventDefault();
             const form = e.target;
@@ -117,95 +178,52 @@
             }
         });
 
-        // Leave event
+        // Voice Chat
+        document.getElementById("start-voice").addEventListener("click", async () => {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            document.getElementById("remote-audio").srcObject = localStream;
+            socket.emit("voice-offer", { room: room, offer: null });
+        });
+
+        document.getElementById("stop-voice").addEventListener("click", () => {
+            socket.emit("stop-voice", { room: room, from: socket.id });
+            for (let id in peerConnections) {
+                peerConnections[id].close();
+                delete peerConnections[id];
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            document.getElementById("remote-audio").srcObject = null;
+        });
+
+        socket.on("stop-voice", ({ from }) => {
+            if (peerConnections[from]) {
+                peerConnections[from].close();
+                delete peerConnections[from];
+            }
+        });
+
         window.addEventListener("beforeunload", () => {
             socket.emit("leave", { room: room, userid: userid });
         });
 
-        // ==== VOICE CHAT CODE ====
-        let localStream, peerConnection;
-        const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-
-        document.getElementById("start-voice").addEventListener("click", async () => {
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                peerConnection = new RTCPeerConnection(config);
-
-                peerConnection.onicecandidate = event => {
-                    if (event.candidate) {
-                        socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
-                    }
-                };
-
-                peerConnection.ontrack = event => {
-                    document.getElementById("remote-audio").srcObject = event.streams[0];
-                };
-
-                localStream.getTracks().forEach(track => {
-                    peerConnection.addTrack(track, localStream);
-                });
-
-                const offer = await peerConnection.createOffer();
-                await peerConnection.setLocalDescription(offer);
-                socket.emit("voice-offer", { room: room, offer: offer });
-
-                console.log("Voice chat started");
-            } catch (err) {
-                alert("Microphone access is required for voice chat.");
-                console.error("Voice chat error:", err);
-            }
-        });
-
-        document.getElementById("stop-voice").addEventListener("click", () => {
-            if (peerConnection) {
-                peerConnection.close();
-                peerConnection = null;
+        // Leave Room Button
+        document.getElementById("leave-room").addEventListener("click", () => {
+            socket.emit("leave", { room: room, userid: userid });
+            for (let id in peerConnections) {
+                peerConnections[id].close();
+                delete peerConnections[id];
             }
             if (localStream) {
-                localStream.getTracks().forEach(track => track.stop());
+                localStream.getTracks().forEach(t => t.stop());
                 localStream = null;
             }
             document.getElementById("remote-audio").srcObject = null;
-            console.log("Voice chat stopped");
-        });
-
-        socket.on("voice-offer", async data => {
-            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            peerConnection = new RTCPeerConnection(config);
-
-            peerConnection.onicecandidate = event => {
-                if (event.candidate) {
-                    socket.emit("new-ice-candidate", { room: room, candidate: event.candidate });
-                }
-            };
-
-            peerConnection.ontrack = event => {
-                document.getElementById("remote-audio").srcObject = event.streams[0];
-            };
-
-            localStream.getTracks().forEach(track => {
-                peerConnection.addTrack(track, localStream);
-            });
-
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-            socket.emit("voice-answer", { room: room, answer: answer });
-
-            console.log("Voice chat answer sent");
-        });
-
-        socket.on("voice-answer", async data => {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
-            console.log("Voice chat answer received");
-        });
-
-        socket.on("new-ice-candidate", async data => {
-            try {
-                await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-            } catch (err) {
-                console.error("Error adding ICE candidate:", err);
-            }
+            setTimeout(() => {
+                window.location.href = "/rooms";
+            }, 300);
         });
     </script>
 </body>
