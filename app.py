@@ -97,10 +97,6 @@ def loginPage():
             print("INCORRECT USERNAME OR PASSWORD")
             return redirect('/login')
 
-@app.route("/profile", methods=['GET'])
-def allProfiles():
-    return database.get_all_profile()
-
 @app.route("/profile/<user>", methods=['GET', 'POST', 'PUT', 'DELETE'])
 def changeProfile(user):
     id = request.cookies.get("userid")

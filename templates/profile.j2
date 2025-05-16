@@ -4,7 +4,7 @@
     </head>
     <body>
         <nav class="bg-gray-800">
-            <div class="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
+            <div class="mx-auto px-2 sm:px-6 lg:px-8">
                 <div class="relative flex h-16 items-center justify-between">
                     <div class="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
                         <div class="hidden sm:ml-6 sm:block">
@@ -15,12 +15,12 @@
                         </div>
                     </div>
                     <div class="flex flex-row inline-flex gap-2 absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
-                        <a class="flex flex-row justify-center items-center rounded-md px-3 py-2 text-sm font-medium text-gray-300 bg-green-700 text-white hover:bg-green-800">
+                        {# <a class="flex flex-row justify-center items-center rounded-md px-3 py-2 text-sm font-medium text-gray-300 bg-green-700 text-white hover:bg-green-800">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                             </svg>
                             <span class="px-2">Create Room</span>
-                        </a>
+                        </a> #}
 
                         <!-- Profile dropdown -->
                         <div class="relative ml-3">
@@ -37,10 +37,8 @@
             </div>
         </nav>
 
-        <main class="mx-30 my-10">
-            <header class="text-5xl/9 font-bold">
-                {{ profile['username']}}
-            </header>
+        <main class="mx-30 mt-16">
+            <header class="text-5xl font-bold">Profile</header>
             <section class="flex flex-col mt-6">
                 <div class="my-6">
                     {% if readonly == True %}
@@ -65,37 +63,43 @@
                             </div>
                         </div>
                     {% else %}
-                        <form class="flex flex-row space-x-2 gap-6 mb-6" method="POST" action="{{profile['username']}}">
-                            <div class="relative">
-                                <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" value={{ profile['fname'][0] }} required name="fname"/>
-                                <label for="fname" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">First Name</label>
+                        <div class="flex flex-row">
+                            <div class="w-1/2 border border-gray-400 rounded-lg p-6">
+                                <h2 class="font-bold text-4xl text-center pb-6">{{ profile['username'] }}</h2>
+                                <form class="flex flex-col space-y-2 gap-6 mb-6" enctype="multipart/form-data" method="POST" action="{{profile['username']}}">
+                                    <img class="w-64 h-64 rounded-full mx-auto" src="{{ profile['avatar_file'][0] }}"/>
+                                    <div class="flex flex-row justify-center">
+                                        <input class="block w-1/3 mr-6 text-sm text-indigo-900 py-2 px-4 rounded-lg border border-indigo-300 shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" name='avatar' type="file" value="Change Avatar"/>
+                                        <button class="w-1/3 ml-6 bg-indigo-900 text-white text-sm/6 font-semibold shadow-xs hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Change Avatar</button>
+                                    </div>
+                                </form>
                             </div>
-                            <input class="rounded-md bg-gray-200 px-3 py-2 text-sm font-medium text-black hover:bg-gray-300" type="submit" value="Save">
-                        </form>
-                        <form class="flex flex-row space-x-2 gap-6 mt-6" method="POST" action="{{profile['username']}}">
-                            <div class="relative">
-                                <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" value={{ profile['lname'][0] }} required name="lname"/>
-                                <label for="lname" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">Last Name</label>
+                            
+                            <div class="w-1/2 flex flex-col justify-center items-center">
+
+                                <div class="flex flex-col justify-center items-center">
+                                    <form class="flex flex-row space-x-2 gap-6 mb-6" method="POST" action="{{profile['username']}}">
+                                        <div class="relative">
+                                            <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" value={{ profile['fname'][0] }} required name="fname"/>
+                                            <label for="fname" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">First Name</label>
+                                        </div>
+                                        <input class="rounded-md bg-gray-200 px-3 py-2 text-sm font-medium text-black hover:bg-gray-300" type="submit" value="Save">
+                                    </form>
+                                    <form class="flex flex-row space-x-2 gap-6 mt-6" method="POST" action="{{profile['username']}}">
+                                        <div class="relative">
+                                            <input class="block bg-white border border-indigo-300 text-indigo-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 w-full p-2.5 focus:outline-none focus:ring-0 peer" value={{ profile['lname'][0] }} required name="lname"/>
+                                            <label for="lname" class="absolute text-sm text-indigo-900 bg-white duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] px-2 peer-focus:px-2 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto start-1">Last Name</label>
+                                        </div>
+                                        <input class="rounded-md bg-gray-200 px-3 py-2 text-sm font-medium text-black hover:bg-gray-300" type="submit" value="Save">
+                                    </form>
+                                </div>
+
+                                <div class="text-center w-1/2 flex flex-shrink justify-center mt-8">
+                                    <form class="bg-red-800 text-white rounded px-3 py-2 hover:bg-red-900" method="POST" action="/logout">
+                                        <button>Logout</button>
+                                    </form>
+                                </div>
                             </div>
-                            <input class="rounded-md bg-gray-200 px-3 py-2 text-sm font-medium text-black hover:bg-gray-300" type="submit" value="Save">
-                        </form>
-                    {% endif %}
-                </div>
-
-                <div class="my-6 w-1/2">
-                    {% if readonly == True %}
-                        
-                    {% else %}
-                        <form class="flex flex-col space-y-2 gap-6 mb-6" enctype="multipart/form-data" method="POST" action="{{profile['username']}}">
-                            <input class="block w-full text-sm text-indigo-900 py-2 px-4 rounded-lg border border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" name='avatar' type="file" value="Change Avatar"/>
-                            <img class="w-24 h-24 rounded-full mx-auto" src="{{ profile['avatar_file'][0] }}"/>
-                            <button class="bg-gray-200 py-2 px-4 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Change Avatar</button>
-                        </form>
-
-                        <div class="text-center w-1/2 flex flex-shrink">
-                            <form class="bg-red-800 text-white rounded px-3 py-2 hover:bg-red-900" method="POST" action="/logout">
-                                <button>Logout</button>
-                            </form>
                         </div>
                     {% endif %}
                 </div>
